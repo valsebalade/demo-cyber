@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vote PSG vs Bayern - Demi-finale UCL</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --accent: #2251ff;
+        --accent-2: #e41f26;
+        --text: #1c2230;
+        --muted: #637086;
+        --ok: #0c7a43;
+        --warn: #a06900;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: radial-gradient(circle at top right, #e8edff, var(--bg) 35%);
+        color: var(--text);
+      }
+
+      .container {
+        width: min(900px, 92vw);
+        margin: 2rem auto 3rem;
+      }
+
+      .hero {
+        background: linear-gradient(125deg, #11234b, #1f3f95);
+        color: #fff;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 15px 35px rgba(17, 35, 75, 0.3);
+      }
+      .hero h1 { margin: 0 0 .5rem; font-size: clamp(1.4rem, 2.2vw, 2rem); }
+      .hero p { margin: 0; opacity: .95; }
+
+      .cards {
+        margin-top: 1.2rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1rem;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 1.1rem;
+        box-shadow: 0 8px 24px rgba(12, 21, 45, 0.08);
+      }
+
+      h2 {
+        margin-top: 0;
+        font-size: 1.1rem;
+      }
+
+      label {
+        display: block;
+        margin-top: .75rem;
+        font-weight: 600;
+      }
+
+      select, input, button {
+        width: 100%;
+        margin-top: .35rem;
+        border-radius: 10px;
+        border: 1px solid #d6dcec;
+        padding: .65rem .75rem;
+        font-size: .96rem;
+      }
+
+      .score-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: end;
+        gap: .55rem;
+      }
+
+      .score-grid span {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      button {
+        margin-top: 1rem;
+        background: linear-gradient(90deg, var(--accent), #5f7fff);
+        border: 0;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover { filter: brightness(1.03); }
+
+      .secondary {
+        margin-top: .55rem;
+        background: #fff;
+        border: 1px solid #ced7f2;
+        color: #2744a1;
+      }
+
+      .status {
+        margin-top: .7rem;
+        font-size: .92rem;
+      }
+
+      .status.ok { color: var(--ok); }
+      .status.warn { color: var(--warn); }
+
+      .result-list {
+        display: grid;
+        gap: .5rem;
+      }
+
+      .result-item {
+        border: 1px solid #e1e6f6;
+        border-radius: 10px;
+        padding: .65rem .75rem;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: .9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section class="hero">
+        <h1>⚽ Vote de match: PSG vs Bayern</h1>
+        <p>Demi-finale de Ligue des Champions • ce soir</p>
+      </section>
+
+      <section class="cards">
+        <article class="card">
+          <h2>Donne ton pronostic</h2>
+          <form id="voteForm">
+            <label for="player">Meilleur joueur de la rencontre</label>
+            <select id="player" required>
+              <option value="">Sélectionne un joueur</option>
+              <optgroup label="PSG">
+                <option>Ousmane Dembélé</option>
+                <option>Vitinha</option>
+                <option>Marquinhos</option>
+                <option>Gianluigi Donnarumma</option>
+              </optgroup>
+              <optgroup label="Bayern">
+                <option>Harry Kane</option>
+                <option>Jamal Musiala</option>
+                <option>Leroy Sané</option>
+                <option>Joshua Kimmich</option>
+              </optgroup>
+            </select>
+
+            <label>Score final estimé</label>
+            <div class="score-grid">
+              <div>
+                <label for="psgScore" class="small">PSG</label>
+                <input id="psgScore" type="number" min="0" max="15" required />
+              </div>
+              <span>-</span>
+              <div>
+                <label for="bayScore" class="small">Bayern</label>
+                <input id="bayScore" type="number" min="0" max="15" required />
+              </div>
+            </div>
+
+            <button type="submit">Enregistrer mon vote</button>
+            <button type="button" id="resetVotes" class="secondary">Réinitialiser les votes</button>
+            <p id="formStatus" class="status"></p>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>Tendance des votes</h2>
+          <div id="stats" class="result-list"></div>
+          <p class="small">Les votes sont stockés dans le navigateur (localStorage).</p>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const STORAGE_KEY = 'ucl_vote_psg_bayern';
+      const form = document.getElementById('voteForm');
+      const player = document.getElementById('player');
+      const psgScore = document.getElementById('psgScore');
+      const bayScore = document.getElementById('bayScore');
+      const formStatus = document.getElementById('formStatus');
+      const stats = document.getElementById('stats');
+      const resetButton = document.getElementById('resetVotes');
+
+      function loadVotes() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveVotes(votes) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+      }
+
+      function renderStats() {
+        const votes = loadVotes();
+        if (!votes.length) {
+          stats.innerHTML = '<div class="result-item">Aucun vote pour le moment. Sois le premier 👀</div>';
+          return;
+        }
+
+        const byPlayer = votes.reduce((acc, v) => {
+          acc[v.player] = (acc[v.player] || 0) + 1;
+          return acc;
+        }, {});
+
+        const scorePredictions = votes.map((v) => `${v.psg}-${v.bayern}`);
+        const byScore = scorePredictions.reduce((acc, s) => {
+          acc[s] = (acc[s] || 0) + 1;
+          return acc;
+        }, {});
+
+        const topPlayer = Object.entries(byPlayer).sort((a, b) => b[1] - a[1])[0];
+        const topScore = Object.entries(byScore).sort((a, b) => b[1] - a[1])[0];
+
+        const items = [
+          `Total votes: <strong>${votes.length}</strong>`,
+          `Joueur le plus cité: <strong>${topPlayer[0]}</strong> (${topPlayer[1]} vote${topPlayer[1] > 1 ? 's' : ''})`,
+          `Score le plus pronostiqué: <strong>${topScore[0]}</strong> (${topScore[1]} vote${topScore[1] > 1 ? 's' : ''})`
+        ];
+
+        stats.innerHTML = items.map((text) => `<div class="result-item">${text}</div>`).join('');
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = player.value;
+        const psg = Number(psgScore.value);
+        const bay = Number(bayScore.value);
+
+        if (!p || Number.isNaN(psg) || Number.isNaN(bay)) {
+          formStatus.textContent = 'Merci de compléter tous les champs.';
+          formStatus.className = 'status warn';
+          return;
+        }
+
+        const votes = loadVotes();
+        votes.push({ player: p, psg, bayern: bay, timestamp: Date.now() });
+        saveVotes(votes);
+
+        formStatus.textContent = '✅ Vote enregistré !';
+        formStatus.className = 'status ok';
+        form.reset();
+        renderStats();
+      });
+
+      resetButton.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        formStatus.textContent = 'Votes réinitialisés.';
+        formStatus.className = 'status warn';
+        renderStats();
+      });
+
+      renderStats();
+    </script>
+  </body>
+</html>
